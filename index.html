@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Equivalent Fractions Explorer (Denominators ≤ 100)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #f4f8ff;
+      color: #123;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+
+    .container {
+      margin: 2rem 1rem;
+      max-width: 900px;
+      width: 100%;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+      padding: 1.5rem 1.75rem 2rem;
+    }
+
+    h1 {
+      margin-top: 0;
+      text-align: center;
+      font-size: 1.6rem;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 0.95rem;
+      margin-bottom: 1rem;
+      color: #456;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: center;
+      margin-bottom: 1rem;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      min-width: 130px;
+    }
+
+    label {
+      font-size: 0.9rem;
+      margin-bottom: 0.25rem;
+    }
+
+    input[type="number"] {
+      padding: 0.4rem 0.5rem;
+      border-radius: 8px;
+      border: 1px solid #ccd5f0;
+      font-size: 1rem;
+      width: 100%;
+    }
+
+    input[type="number"]:focus {
+      outline: none;
+      border-color: #4a7bff;
+      box-shadow: 0 0 0 2px rgba(74, 123, 255, 0.2);
+    }
+
+    button {
+      padding: 0.55rem 1.1rem;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 600;
+      background: #4a7bff;
+      color: #fff;
+      transition: transform 0.05s ease-out, box-shadow 0.05s ease-out, background 0.15s;
+      align-self: center;
+      margin-top: 0.55rem;
+    }
+
+    button:hover {
+      background: #355fe6;
+      box-shadow: 0 3px 8px rgba(53, 95, 230, 0.35);
+      transform: translateY(-1px);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    .info {
+      margin: 0.5rem 0 1rem;
+      padding: 0.5rem 0.75rem;
+      border-radius: 8px;
+      background: #eef3ff;
+      font-size: 0.9rem;
+    }
+
+    .info strong {
+      font-weight: 700;
+    }
+
+    .error {
+      color: #b00020;
+      font-weight: 600;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.75rem;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      border-bottom: 1px solid #e0e4f0;
+      padding: 0.4rem 0.35rem;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f0f3ff;
+      font-weight: 600;
+    }
+
+    tr:nth-child(even) td {
+      background: #fafbff;
+    }
+
+    .fraction-cell {
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      background: #e5edff;
+      margin: 0.05rem 0.15rem 0.05rem 0;
+    }
+
+    @media (max-width: 700px) {
+      .container {
+        padding: 1.25rem 1rem 1.5rem;
+      }
+      h1 {
+        font-size: 1.3rem;
+      }
+      table {
+        font-size: 0.8rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Equivalent Fractions Explorer</h1>
+    <p class="subtitle">
+      Enter a fraction and see every equivalent fraction with denominators up to 100,
+      plus factors of each denominator.
+    </p>
+
+    <div class="controls">
+      <div class="control-group">
+        <label for="numerator">Numerator</label>
+        <input type="number" id="numerator" value="1" min="1" />
+      </div>
+      <div class="control-group">
+        <label for="denominator">Denominator</label>
+        <input type="number" id="denominator" value="2" min="1" />
+      </div>
+      <div class="control-group">
+        <label for="maxDen">Max Denominator (≤ 100)</label>
+        <input type="number" id="maxDen" value="100" min="1" max="100" />
+      </div>
+      <button id="generateBtn">Generate Equivalents</button>
+    </div>
+
+    <div id="message" class="info"></div>
+
+    <div id="results"></div>
+  </div>
+
+  <script>
+    function gcd(a, b) {
+      a = Math.abs(a);
+      b = Math.abs(b);
+      while (b !== 0) {
+        const t = b;
+        b = a % b;
+        a = t;
+      }
+      return a;
+    }
+
+    function getFactors(n) {
+      const factors = [];
+      for (let i = 1; i <= n; i++) {
+        if (n % i === 0) factors.push(i);
+      }
+      return factors;
+    }
+
+    function getPrimeFactorization(n) {
+      const parts = [];
+      let num = n;
+
+      // Factor out 2s
+      let count = 0;
+      while (num % 2 === 0) {
+        count++;
+        num /= 2;
+      }
+      if (count > 0) parts.push("2" + (count > 1 ? "<sup>" + count + "</sup>" : ""));
+
+      // Odd primes
+      let p = 3;
+      while (p * p <= num) {
+        count = 0;
+        while (num % p === 0) {
+          count++;
+          num /= p;
+        }
+        if (count > 0) {
+          parts.push(p + (count > 1 ? "<sup>" + count + "</sup>" : ""));
+        }
+        p += 2;
+      }
+
+      if (num > 1) {
+        parts.push(num.toString());
+      }
+
+      return parts.length ? parts.join(" × ") : n.toString();
+    }
+
+    function formatDecimal(num, den) {
+      const value = num / den;
+      // 4 decimal places, trim trailing zeros
+      let s = value.toFixed(4);
+      s = s.replace(/0+$/, "").replace(/\.$/, "");
+      return s;
+    }
+
+    function generateEquivalents() {
+      const numInput = document.getElementById("numerator");
+      const denInput = document.getElementById("denominator");
+      const maxDenInput = document.getElementById("maxDen");
+      const messageEl = document.getElementById("message");
+      const resultsEl = document.getElementById("results");
+
+      messageEl.innerHTML = "";
+      messageEl.classList.remove("error");
+      resultsEl.innerHTML = "";
+
+      let num = parseInt(numInput.value, 10);
+      let den = parseInt(denInput.value, 10);
+      let maxDen = parseInt(maxDenInput.value, 10);
+
+      if (!Number.isFinite(num) || !Number.isFinite(den) || den === 0) {
+        messageEl.innerHTML = "<span class='error'>Please enter a valid non-zero denominator and a numerator.</span>";
+        return;
+      }
+
+      if (!Number.isFinite(maxDen) || maxDen < 1) {
+        maxDen = 100;
+      }
+      if (maxDen > 100) {
+        maxDen = 100;
+        maxDenInput.value = 100;
+      }
+
+      num = Math.abs(num);
+      den = Math.abs(den);
+
+      const g = gcd(num, den);
+      const baseNum = num / g;
+      const baseDen = den / g;
+
+      if (baseDen > maxDen) {
+        messageEl.innerHTML =
+          `<span class="error">The simplified denominator (${baseDen}) is larger than the maximum (${maxDen}).</span><br>` +
+          `Increase the maximum denominator or choose a different fraction.`;
+        return;
+      }
+
+      messageEl.innerHTML =
+        `<strong>Simplest form:</strong> ${num}/${den} = <strong>${baseNum}/${baseDen}</strong><br>` +
+        `<strong>Note:</strong> Only denominators that are multiples of ${baseDen} and ≤ ${maxDen} will appear.`;
+
+      const rows = [];
+      for (let d = baseDen; d <= maxDen; d++) {
+        if (d % baseDen === 0) {
+          const factor = d / baseDen;
+          const n = baseNum * factor;
+          const dec = formatDecimal(n, d);
+          const factors = getFactors(d);
+          const primeFact = getPrimeFactorization(d);
+
+          rows.push({
+            numerator: n,
+            denominator: d,
+            decimal: dec,
+            factors,
+            primeFact,
+            multiplier: factor
+          });
+        }
+      }
+
+      if (rows.length === 0) {
+        resultsEl.innerHTML = "<p>No equivalent fractions found in this range.</p>";
+        return;
+      }
+
+      let html = `
+        <table>
+          <thead>
+            <tr>
+              <th>Equivalent Fraction</th>
+              <th>Decimal Value</th>
+              <th>How we scaled</th>
+              <th>Denominator Factors</th>
+              <th>Prime Factorization</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      rows.forEach(row => {
+        const fractionStr = `${row.numerator}/${row.denominator}`;
+        const scaleStr = `${baseNum}/${baseDen} × ${row.multiplier}`;
+
+        html += `
+          <tr>
+            <td class="fraction-cell">${fractionStr}</td>
+            <td>${row.decimal}</td>
+            <td>${scaleStr}</td>
+            <td>
+              ${row.factors.map(f => `<span class="pill">${f}</span>`).join(" ")}
+            </td>
+            <td>${row.primeFact}</td>
+          </tr>
+        `;
+      });
+
+      html += "</tbody></table>";
+      resultsEl.innerHTML = html;
+    }
+
+    document.getElementById("generateBtn").addEventListener("click", generateEquivalents);
+
+    // Generate an initial example on load
+    window.addEventListener("DOMContentLoaded", generateEquivalents);
+  </script>
+</body>
+</html>
